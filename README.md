@@ -139,8 +139,4 @@ Connect to your Databricks tables.
 **Vijay**  
 Azure / Data Engineering | FinOps Enthusiast  
 
----
-
-## ⭐ If this project helped you, please give it a star!  
-Your support motivates more learning projects.
 
