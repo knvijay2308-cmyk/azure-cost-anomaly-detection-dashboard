@@ -1,142 +1,130 @@
-# Azure Cost Anomaly Detection Dashboard  
-### End-to-End Azure Cost Optimization & Anomaly Detection using Databricks, Delta Lake, and Power BI
+# Azure Cost Anomaly Detection Dashboard
+
+This project implements a practical workflow for tracking Azure cloud spending and identifying abnormal cost spikes using Databricks, Delta Lake, and Power BI.  
+The goal is to build a simple, transparent process that finance and engineering teams can review without relying on complex ML models.
 
 ---
 
-## 🚀 Project Overview
+## 1. Project Summary
 
-This project provides a full Azure FinOps solution to monitor, analyze, and detect anomalies in cloud costs using:
+Cost data is ingested into Databricks, cleaned, standardized, and enriched with rolling metrics such as 7-day averages and standard deviations.  
+A basic Z-score calculation is used to highlight days where cost behaviour deviates significantly from recent trends.
 
-- **Azure Databricks** → ETL, aggregations, rolling metrics  
-- **Delta Lake** → ACID-compliant bronze/silver/gold cost tables  
-- **PySpark** → 7-day rolling averages, std dev, Z-score anomaly detection  
-- **Power BI** → Interactive dashboard for cost insights  
+The curated output is consumed by Power BI to display daily and month-to-date trends, rolling averages, and anomaly points.
 
-The dashboard enables engineering and finance teams to track daily cost, MTD cost, anomalies, regional/service trends, and rolling statistics.
+The focus is on clarity and reproducibility rather than automation or black-box modelling.
 
 ---
 
-## 🧱 Architecture Overview
+## 2. Architecture Overview
 
 ```
-Azure Cost Export / Log Analytics
-                |
-                v
-        Azure Databricks (PySpark ETL)
-   - Bronze: Raw cost data
-   - Silver: Cleaned & normalized
-   - Gold: Aggregated daily + rolling metrics
-                |
-                v
-        Delta Lake (Gold Tables)
-                |
-                v
-             Power BI
-   - Daily Trends
-   - MTD Trends
-   - Rolling Avg
-   - Anomalies (Z-Score)
-```
+Azure Cost Export (CSV / API)
+          |
+          v
+Bronze (Databricks)
+- Raw ingestion
 
----
+          |
+          v
+Silver (Databricks)
+- Cleaning and standardisation
+- Type corrections
 
-## 📊 Power BI Dashboard Features
+          |
+          v
+Gold (Databricks)
+- Rolling metrics
+- Z-score anomaly logic
 
-### 🎛 **Slicers**
-- Service  
-- Region  
-- Date  
-
-### 📈 **Visuals Included**
-- **Daily Total Cost Trend**
-- **Month-to-Date Cost Trend**
-- **7-Day Rolling Average Trend**
-- **Z-Score Anomaly Trend**
-- **Anomaly summary card**
-- **Table (date, service, region, z_score, is_anomaly)**
-
-### 🧮 **KPIs**
-- Total Cost  
-- WoW Cost Change  
-- 7-Day Rolling Avg  
-- Rolling Standard Deviation  
-- Total Anomalies  
-
-Dashboard PDF included:  
-📄 `Azure_Cost_Optimization_Dashboard.pdf`
-
----
-
-## 🔢 Data Engineering Logic (Databricks + PySpark)
-
-### ✔ Rolling Metrics
-```python
-from pyspark.sql.window import Window
-import pyspark.sql.functions as F
-
-w = Window.partitionBy("service","region").orderBy("date").rowsBetween(-6, 0)
-
-df = df.withColumn("rolling_7_day_avg", F.avg("total_cost").over(w))
-df = df.withColumn("rolling_7_day_stddev", F.stddev("total_cost").over(w))
-```
-
-### ✔ Z-Score Anomaly Detection
-```python
-df = df.withColumn(
-    "z_score",
-    (F.col("total_cost") - F.col("rolling_7_day_avg")) / F.col("rolling_7_day_stddev")
-)
-
-df = df.withColumn(
-    "is_anomaly",
-    F.when(F.col("z_score") > 3, 1).otherwise(0)
-)
+          |
+          v
+Power BI
+- Daily and MTD trends
+- Rolling averages
+- Anomaly indicators
 ```
 
 ---
 
-## 🗂 Repository Structure
+## 3. Data Engineering Logic
+
+### a) Ingestion (Bronze)
+- Load raw exports without modification.  
+- Keep original structure for traceability.
+
+### b) Standardisation (Silver)
+- Normalize column names.  
+- Convert date formats.  
+- Clean up numeric fields.  
+- Fix or remove inconsistent entries.
+
+### c) Rolling Metrics (Gold)
+Computed using PySpark window functions:
+- 7-day rolling average  
+- 7-day rolling standard deviation  
+- Week-over-week comparison  
+- Month-to-date running total  
+
+### d) Anomaly Detection
+Basic Z-score calculation:
 
 ```
-├── Azure_Cost_Optimization_Dashboard.pdf      # Final Power BI dashboard
-├── project still peding.pbix                  # Power BI source file
-├── databricks_notebooks/                      # (optional) ETL + metric code
-├── sql_queries/                               # (optional) SQL transformations
-└── README.md
+z = (cost - rolling_avg) / rolling_stddev
 ```
+
+Values outside an expected range are marked for review.
+
+### e) Final Output (Gold Table)
+Contains:
+- date  
+- service  
+- region  
+- total_cost  
+- rolling metrics  
+- z_score  
+- anomaly_flag  
+
+This table is the source for Power BI visuals.
 
 ---
 
-## 🧠 Key Concepts Demonstrated
+## 4. Power BI Dashboard
 
-- FinOps cost monitoring  
-- Rolling window analytics  
-- Anomaly detection with statistical Z-scores  
-- Delta Lake Gold Layer design  
-- Power BI KPI & trend visualization  
-- End-to-end Azure Data Engineering workflow  
+The report includes:
+- Daily total cost trend  
+- Month-to-date trend  
+- 7-day rolling average  
+- Z-score trend  
+- KPI cards  
+- Slicers for service, region, and date  
 
----
-
-## ▶ How To Use This Project
-
-### **1️⃣ Clone the Repository**
-```bash
-git clone https://github.com/<your-username>/azure-cost-anomaly-detection-dashboard.git
-```
-
-### **2️⃣ Open Databricks Notebooks**
-Run ETL + create Gold tables.
-
-### **3️⃣ Open Power BI (.pbix)**
-Connect to your Databricks tables.
-
-### **4️⃣ Refresh dashboard**
+Both `.pbix` and exported `.pdf` versions are included in this repository.
 
 ---
 
-## 👨‍💻 Author
-**Vijay**  
-Azure / Data Engineering | FinOps Enthusiast  
+## 5. Repository Contents
+
+| File | Description |
+|------|-------------|
+| `Azure_Cost_Optimization_Dashboard.pdf` | Exported Power BI dashboard |
+| `project still peding.pbix` | Power BI report |
+| (Optional) Databricks notebooks | ETL logic |
+
+---
+
+## 6. How to Reproduce
+
+1. Import raw cost data into Databricks.  
+2. Create Bronze table through ingestion.  
+3. Apply cleaning logic to produce Silver table.  
+4. Compute rolling metrics and Z-scores for Gold table.  
+5. Connect Power BI to Gold table via Databricks SQL endpoint.  
+6. Refresh visuals.
+
+---
+
+## Author  
+Vijay
 
 
