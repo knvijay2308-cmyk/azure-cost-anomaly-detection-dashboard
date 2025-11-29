@@ -108,7 +108,7 @@ Both `.pbix` and exported `.pdf` versions are included in this repository.
 | File | Description |
 |------|-------------|
 | `Azure_Cost_Optimization_Dashboard.pdf` | Exported Power BI dashboard |
-| `project still peding.pbix` | Power BI report |
+| `Azure_Cost_Anomaly_Dashboard.pbix` | Power BI report |
 | (Optional) Databricks notebooks | ETL logic |
 
 ---
